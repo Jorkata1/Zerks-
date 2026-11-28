@@ -61,6 +61,19 @@ const SETS = {
     ['kk/hull-1', 'Етап 1 (ниво 22): средата на бордовете', 0, 0], ['kk/hull-2', 'Етап 2 (ниво 24): бордовете', 0, 0],
     ['kk/hull-3', 'Етап 3 (ниво 27): дъното и гърбът, сандвич панели', 0, 0],
     ['kk/ark+kk/hull-4@2.32,-1.82', 'На парцела на Ковчега: корпусът е цял (ниво 29)', 4.15, 0, 36, 28]]),
+  // the ship in the dock (Joro, 28.11.2026: "it looks like a boat, I want it more like a shuttle"): three ideas, each
+  // finished (with the engines from level 40) and at level 39, then the boat we have now (src/ship_ideas.py)
+  ship: { title: 'Корабът в дока: три идеи как да прилича на совалка, и сегашният', k: 4.6, tiles: [
+    ['kk/ideas/ship-a', 'А, класическата совалка: готовата (с двигателите от ниво 40)', 0, 0], ['kk/ideas/ship-a', 'А: отзад', 0, Math.PI],
+    ['kk/ideas/ship-b', 'Б, подемното тяло: готовото', 0, 0], ['kk/ideas/ship-b', 'Б: отзад', 0, Math.PI],
+    ['kk/ideas/ship-c', 'В, космическият самолет: готовият', 0, 0], ['kk/ideas/ship-c', 'В: отзад', 0, Math.PI],
+    ['kk/reactor-4', 'Сегашният: корпусът и реакторът (ниво 39)', 0, 0], ['kk/reactor-4', 'Сегашният: отзад', 0, Math.PI]] },
+  shipa: views('kk/ideas/ship-a', 'Идея А, класическата совалка: готовата откъм картата, отзад, отгоре и от три страни; на ниво 39; на парцела на Ковчега', 4.6, 'страната към Ковчега', 'външната страна', [
+    ['kk/ideas/ship-a-39', 'Ниво 39: корпусът и реакторът, без двигателите', 0, 0], ['kk/ark+kk/ideas/ship-a-39@2.6,-1.82', 'На парцела на Ковчега (ниво 39), с по-широкия док', 4.15, 0, 36, 28]]),
+  shipb: views('kk/ideas/ship-b', 'Идея Б, подемното тяло: готовото откъм картата, отзад, отгоре и от три страни; на ниво 39; на парцела на Ковчега', 4.6, 'страната към Ковчега', 'външната страна', [
+    ['kk/ideas/ship-b-39', 'Ниво 39: корпусът и реакторът, без двигателите', 0, 0], ['kk/ark+kk/ideas/ship-b-39@2.32,-1.82', 'На парцела на Ковчега (ниво 39), в сегашния док', 4.15, 0, 36, 28]]),
+  shipc: views('kk/ideas/ship-c', 'Идея В, космическият самолет: готовият откъм картата, отзад, отгоре и от три страни; на ниво 39; на парцела на Ковчега', 4.6, 'страната към Ковчега', 'външната страна', [
+    ['kk/ideas/ship-c-39', 'Ниво 39: корпусът и реакторът, без двигателите', 0, 0], ['kk/ark+kk/ideas/ship-c-39@2.55,-1.82', 'На парцела на Ковчега (ниво 39), с по-широкия док', 4.15, 0, 36, 28]]),
   insulation: { title: 'Изолацията (ниво 29): преди и след, на ниво 10; после изолираните на ниво 20', k: 5.3, tiles: [
     ['kk/brickhome-10', 'Тухленият дом, ниво 10: преди'], ['kk/brickhome-10i', 'Тухленият дом: след изолацията'],
     ['kk/canteen-10', 'Столовата, ниво 10: преди'], ['kk/canteen-10i', 'Столовата: след изолацията'],
@@ -280,7 +293,8 @@ draco.setDecoderPath('node_modules/three/examples/jsm/libs/draco/'); gltf.setDRA
 const dirAt = deg => { const e = THREE.MathUtils.degToRad(deg); return new THREE.Vector3(Math.cos(e) * Math.SQRT1_2, Math.sin(e), Math.cos(e) * Math.SQRT1_2); };
 const FOOT = 9.6, PLOT = 14, VIEW = 16; // metres: the building's footprint, the plot, the width of the picture
 
-async function tile(name, fixedK, turn = 0, el = 36, fit = false, aim = 0) {
+// at: [x, y, z] in the model's own units, a point the camera looks at (a close-up of one part; with k set high)
+async function tile(name, fixedK, turn = 0, el = 36, fit = false, aim = 0, at = null) {
   const DIR = dirAt(el);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xe9d39a);
@@ -330,6 +344,7 @@ async function tile(name, fixedK, turn = 0, el = 36, fit = false, aim = 0) {
   if (fit) { plot.scale.set(fit / PLOT, 1, fit / PLOT); plot.position.set(-c.x * k, -0.01, -c.z * k); sun.shadow.camera.left = sun.shadow.camera.bottom = -40; sun.shadow.camera.right = sun.shadow.camera.top = 40; sun.shadow.camera.updateProjectionMatrix(); }
   const h = s.y * k, cam = new THREE.OrthographicCamera(-VIEW / 2, VIEW / 2, VIEW / 2, -VIEW / 2, 1, 600);
   const look = new THREE.Vector3(0, aim ? h * aim : h * 0.36 + lift * k * 0.55, 0);
+  if (at) { root.updateMatrixWorld(true); look.copy(new THREE.Vector3(at[0], at[2] || 0, -at[1]).applyMatrix4(root.matrixWorld)); }
   cam.position.copy(look).addScaledVector(DIR, 300); cam.lookAt(look); cam.updateMatrixWorld();
   // a tall model (the carbon drill) gets a wider picture, so its top is not cut off
   const box = new THREE.Box3().setFromObject(root), top = new THREE.Vector3(0, box.max.y, 0).applyMatrix4(cam.matrixWorldInverse).y;
@@ -340,7 +355,7 @@ async function tile(name, fixedK, turn = 0, el = 36, fit = false, aim = 0) {
     const lo = { x: Math.min(...pts.map(q => q.x)), y: Math.min(...pts.map(q => q.y)) }, hi = { x: Math.max(...pts.map(q => q.x)), y: Math.max(...pts.map(q => q.y)) };
     const v = Math.max(hi.x - lo.x, hi.y - lo.y) / 2 * 1.08, cx = (lo.x + hi.x) / 2, cy = (lo.y + hi.y) / 2;
     Object.assign(cam, { left: cx - v, right: cx + v, top: cy + v, bottom: cy - v }); cam.updateProjectionMatrix();
-  } else if (!aim && top > VIEW / 2 * 0.9) {
+  } else if (!aim && !at && top > VIEW / 2 * 0.9) {
     const v = (top + VIEW / 2) / 1.85; // keep the bottom edge, leave a margin above the top
     Object.assign(cam, { left: -v, right: v, top: v, bottom: -v }); cam.position.addScaledVector(cam.up.clone().applyQuaternion(cam.quaternion), v - VIEW / 2); cam.updateProjectionMatrix();
   }
@@ -349,10 +364,10 @@ async function tile(name, fixedK, turn = 0, el = 36, fit = false, aim = 0) {
 }
 
 const grid = document.getElementById('grid');
-for (const [name, label, k, turn, el, fit, aim] of ONE ? TILES.filter(t => t[0] === ONE) : SET ? SET.tiles : PHONE ? PHONE_TILES : TILES) {
+for (const [name, label, k, turn, el, fit, aim, at] of ONE ? TILES.filter(t => t[0] === ONE) : SET ? SET.tiles : PHONE ? PHONE_TILES : TILES) {
   if (name === null) { const h = document.createElement('div'); h.className = 'sect'; h.textContent = label; grid.append(h); continue; }
   const card = document.createElement('div'); card.className = 'card';
-  const img = new Image(); img.src = await tile(name, k < 0 ? 0 : (k || (SET && SET.k)), turn || 0, el ?? 36, fit || 0, aim || 0);   // k < 0: fit the tile await img.decode();
+  const img = new Image(); img.src = await tile(name, k < 0 ? 0 : (k || (SET && SET.k)), turn || 0, el ?? 36, fit || 0, aim || 0, at || null);   // k < 0: fit the tile await img.decode();
   const cap = document.createElement('div'); cap.textContent = label;
   card.append(img, cap); grid.append(card);
 }
