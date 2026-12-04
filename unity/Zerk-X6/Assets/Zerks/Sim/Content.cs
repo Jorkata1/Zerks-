@@ -255,7 +255,10 @@ namespace Zerks.Sim
             new BuildingDef { Id = "weather", Name = "Weather station", D = 0, S = -12, Zone = 3, Worker = Profession.Scientist, Blueprint = "bp_weather",
                 Extra = Bag((Res.Steel, 200), (Res.Cables, 100)),
                 About = "The mast over the rim and the lidar: when the storm comes and how strong.", Models = { [1] = "weather" } },
-            new BuildingDef { Id = "seedvault", Name = "Seed vault", D = -2, S = 8, Zone = 3, Worker = Profession.Agronomist, Blueprint = "bp_seedvault",
+            // In front of the Ice Hollow, on its bank (Patso, 04.12.2026): at (-2, 8) the vault and its plot stood in the ice.
+            // Here the plot and its street stay out of the basin (AgentScripts/PlotCheck.cs: IceR 1.41 and 1.25, the basin
+            // starts at 1.22), 5.8 m from the robot's track and inside the camera's limits.
+            new BuildingDef { Id = "seedvault", Name = "Seed vault", D = 0, S = 8, Zone = 3, Worker = Profession.Agronomist, Blueprint = "bp_seedvault",
                 Extra = Bag((Res.Wool, 300), (Res.Steel, 400)),
                 About = "Earth's seeds, frozen without power. The agronomist tests which sprout and grows the hardiest.", Models = { [1] = "seedvault" } },
         };

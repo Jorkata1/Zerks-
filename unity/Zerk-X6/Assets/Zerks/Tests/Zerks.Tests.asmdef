@@ -3,6 +3,7 @@
     "rootNamespace": "Zerks.Tests",
     "references": [
         "Zerks.Sim",
+        "Zerks.Game",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

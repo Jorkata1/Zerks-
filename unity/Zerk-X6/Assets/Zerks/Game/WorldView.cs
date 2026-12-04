@@ -555,14 +555,25 @@ namespace Zerks.Game
             }
         }
 
-        /// <summary>The paved streets (levels.md, level 36): the road of each paved block gets the pavers of the approved look.</summary>
+        /// <summary>
+        /// The paved streets (levels.md, level 36): each paved block gets the pavers of the approved look as a sheet of its own,
+        /// exactly one block (16 m) and a centimetre over the street. The streets are 16.2 m, so that no seam shows between
+        /// them; when the pavers were the street's own material, a paved block and its neighbour overlapped by 0.2 m at the
+        /// same height and the two fought at the corners while the camera moved or zoomed (Patso, 28.11.2026, 0.4.0 on the
+        /// iPhone). Two paved blocks now meet edge to edge, with the grey street under the seam.
+        /// </summary>
         void SyncStreets(GameState s)
         {
             foreach (var key in s.Paved)
             {
                 if (pavedShown.Contains(key) || !roadOf.TryGetValue(key, out var road)) continue;
                 pavedShown.Add(key);
-                road.GetComponent<Renderer>().sharedMaterial = PavedMaterial();
+                // the clay pit keeps the frame round its hole, as before: a whole sheet would cover the pit
+                if (Content.Buildings.Any(d => d.Dug && $"{d.D},{d.S}" == key)) continue;
+                var sheet = Look.Prim(PrimitiveType.Quad, road.transform.parent, new Vector3(0, 0.05f, 0), new Vector3(16f, 16f, 1f), PavedMaterial());
+                sheet.name = "pavers";
+                sheet.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                sheet.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
 
