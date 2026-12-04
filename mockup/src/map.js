@@ -311,4 +311,6 @@ for (const [x, z, s, c] of [[-32, -16, 8, 0x5fe3d0], [16, -16, 9, 0xffc77a], [16
 window.__state = { atm: ATM, night: NIGHT, people: OUTSIDE };
 // #lvl10-build: the build sequence (build-seq.js, proposal 06.11.2026) on top of the same map
 if (location.hash.includes('build')) await (await import('./build-seq.js')).setup({ scene, renderer, camera, aim, gltf, NIGHT });
+// #lvl10-rim, #lvl10-rim-right, #lvl10-rim-near: the walls and the rim of the canyon (rim-ideas.js, a proposal of 04.12.2026)
+if (location.hash.includes('-rim')) await (await import('./rim-ideas.js')).setup({ scene, renderer, camera, aim, gltf, blocks, W, H });
 window.dispatchEvent(new Event('scene-ready'));

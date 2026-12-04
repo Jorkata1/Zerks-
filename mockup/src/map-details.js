@@ -44,7 +44,7 @@ const TRACK = [[0, 58], [3, 66], [9, 76], [18, 90], [30, 104], [46, 122], [60, 1
 function along(pts, f) { const n = pts.length - 1, k = Math.min(n - 1, Math.floor(f * n)), u = f * n - k, [a1, t1] = pts[k], [a2, t2] = pts[k + 1]; return [a1 + (a2 - a1) * u, t1 + (t2 - t1) * u, Math.atan2(t2 - t1, a2 - a1)]; }
 
 // ---------- the shape of the land: everything else stands on it ----------
-function canyonShape(blocks) {
+export function canyonShape(blocks) {
   const n = noise2(17), n2 = noise2(23), n3 = noise2(31), n4 = noise2(53), RH = 62, S = TOP / STEPS, built = blocks.filter(b => b.built);
   // how wide the floor is on each side at a place along the canyon; past the colony the walls fall back (the mouth)
   const halfW = (t, side) => { let w = 53 + 4.5 * Math.sin(t * 0.031 + (side < 0 ? 0.6 : 2.4)) + 8 * (fbm(n, t * 0.02 + (side < 0 ? 10 : 50), 1.7, 3) - 0.5); if (t > 96) w += (t - 96) * 0.95; return w; };

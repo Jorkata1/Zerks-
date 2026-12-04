@@ -173,6 +173,31 @@
   .news { text-align: left; margin-top: 8px; }
   .news div { display: flex; gap: 8px; align-items: center; font-size: 13px; line-height: 1.25; padding: 6px 2px; border-top: 2px solid var(--soft); }
   .plot { position: absolute; transform: translate(-50%, -50%); }
+
+  /* ---------- the layout of the other games (a proposal, Patso, 04.12.2026; mockup/layout.html) ---------- */
+  .res3, .res4 { position: absolute; left: 88px; right: 10px; display: flex; gap: 3px; }
+  .res3 { top: 165px; } .res4 { top: 193px; }
+  .pill.xs { flex: 1 1 0; min-width: 0; height: 24px; font-size: 11px; padding: 0 4px 0 2px; gap: 2px; border-width: 2px; box-shadow: 0 2px 0 rgba(107, 66, 38, .4); }
+  .pill.xs .ic { width: 18px !important; height: 18px !important; }
+  .resP { position: absolute; top: 92px; left: 86px; right: 8px; display: flex; gap: 3px; align-items: center; }
+  .resP .pill { flex: 1 1 0; min-width: 0; padding: 0 3px 0 3px; gap: 3px; font-size: 13px; }
+  .resP .pill.wide { flex: 1.25 1 0; }
+  .resP .batt { width: 15px; margin-left: 0; }
+  .all { width: 34px; height: 32px; border-radius: 16px; display: grid; place-items: center; flex: none; }
+  .run { position: absolute; left: 9px; top: 172px; display: flex; flex-direction: column; gap: 8px; }
+  .run .it { width: 52px; text-align: center; }
+  .run .c { width: 40px; height: 40px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--edge), 0 3px 0 rgba(107, 66, 38, .45); overflow: hidden; }
+  .run .c img { width: 40px; height: 40px; display: block; }
+  .run .c.idle { border: 3px dashed var(--orange); box-shadow: 0 3px 0 rgba(107, 66, 38, .3); }
+  .run .t { display: inline-block; margin-top: 3px; padding: 0 6px 1px; border-radius: 8px; background: var(--panel); border: 2px solid var(--edge); font-size: 10.5px; white-space: nowrap; }
+  .goal { position: absolute; left: 12px; right: 12px; bottom: 134px; height: 50px; border-radius: 25px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 5px; }
+  .goal .who { width: 38px; height: 38px; border-radius: 50%; background: #eaf7ff; border: 2.5px solid var(--edge); overflow: hidden; flex: none; }
+  .goal .who img { width: 44px; height: 44px; margin: -4px 0 0 -5px; }
+  .goal .tx { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.12; }
+  .goal .tx small { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .goal .n { font-size: 12px; color: var(--muted); flex: none; }
+  .tag.up .b { width: 30px; padding: 0; justify-content: center; background: var(--teal); border-color: #fff; box-shadow: 0 0 0 2px #138a6c, 0 3px 0 rgba(19, 138, 108, .45); }
+  .pull { text-align: center; font-size: 11px; color: var(--muted); letter-spacing: .6px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -218,7 +243,11 @@ const ICON = {
 // the resources: colour of the round badge and the icon
 const RES = { carbon: ['#3a3540', 'carbon', 'Carbon'], water: ['#4aa8ff', 'water', 'Water'], stone: ['#c98b55', 'stone', 'Stone'], food: ['#6cc94f', 'food', 'Food'],
   quartz: ['#b79cff', 'quartz', 'Quartz'], iron: ['#b5563a', 'iron', 'Iron ore'], silicon: ['#5f7fb8', 'silicon', 'Silicon'], steel: ['#8fa0b3', 'steel', 'Steel'], power: ['#ffb020', 'bolt', 'Power'] };
-const ico = (r, s = 24, i = 15) => `<span class="ic ico" style="background:${RES[r][0]};width:${s}px;height:${s}px">${ICON[RES[r][1]](i)}</span>`;
+// the resources of chapters 2-4 take the white icons and the colours of the game in Unity (Hud.cs)
+const UI_ICONS = '../unity/Zerk-X6/Assets/Zerks/Resources/UI/Icons/';
+Object.assign(RES, { clay: ['#b9703f', 'clay', 'Clay'], bricks: ['#b8452f', 'bricks', 'Bricks'], copper: ['#d1773a', 'copper', 'Copper'], cables: ['#d0466a', 'cables', 'Cables'],
+  seedlings: ['#3f9e4f', 'seedlings', 'Seedlings'], saplings: ['#2f7d3a', 'saplings', 'Saplings'], wool: ['#b8a27a', 'wool', 'Rock wool'], glass: ['#4fb6c9', 'glass', 'Glass'], grain: ['#d9a531', 'grain', 'Grain'] });
+const ico = (r, s = 24, i = 15) => `<span class="ic ico" style="background:${RES[r][0]};width:${s}px;height:${s}px">${ICON[RES[r][1]] ? ICON[RES[r][1]](i) : `<img src="${UI_ICONS}${RES[r][1]}.png" alt="" style="width:${i + 2}px;height:${i + 2}px;display:block">`}</span>`;
 const pill = (r, val, small = '') => `<div class="pill card">${ico(r, 22, 14)}${val}${small ? `<small>${small}</small>` : ''}</div>`;
 const spill = (r, val, extra = '', cls = '') => `<div class="pill card s ${cls}">${ico(r, 20, 12)}${val}${extra}</div>`;
 const cost = (r, v, no = false) => `<span class="cost${no ? ' no' : ''}">${ico(r, 18, 11)}${v}</span>`;
@@ -237,14 +266,18 @@ const CREW = [
   ['Jonas Weber', 'geologist', 'Mine', 1, 83], ['Dr. Hana Sato', 'scientist', 'Research station', 1, 91], ['Marek Novak', 'engineer', 'Processor', 0, 94],
 ];
 
-function topBar() {
-  let h = '<div class="shade"></div>';
-  h += `<div class="status"><span>9:41</span><span class="r"><svg width="18" height="11" viewBox="0 0 18 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".7" y=".7" width="22.6" height="11.6" rx="3.4" fill="none" stroke="#fff"/><rect x="2.4" y="2.4" width="17" height="8.2" rx="1.8" fill="#fff"/></svg></span></div>`;
-  h += `<div class="ark"><div class="c">11</div><span class="t">ARK</span></div>`;
-  h += `<div class="atm card"><span class="ic">${ICON.leaf}</span><div class="bar"><i style="width:100%"></i></div><span class="v">30%<small> / 30%</small></span></div>`;
+const STATUS = `<div class="status"><span>9:41</span><span class="r"><svg width="18" height="11" viewBox="0 0 18 11" fill="#fff"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="5" y="5" width="3" height="6" rx=".8"/><rect x="10" y="2.5" width="3" height="8.5" rx=".8"/><rect x="15" y="0" width="3" height="11" rx=".8"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".7" y=".7" width="22.6" height="11.6" rx="3.4" fill="none" stroke="#fff"/><rect x="2.4" y="2.4" width="17" height="8.2" rx="1.8" fill="#fff"/></svg></span></div>`;
+const arkAir = (lv, air) => `<div class="ark"><div class="c">${lv}</div><span class="t">ARK</span></div><div class="atm card"><span class="ic">${ICON.leaf}</span><div class="bar"><i style="width:100%"></i></div><span class="v">${air}<small> / ${air}</small></span></div>`;
+const crewChip = n => `<div class="crew"><div class="pill card s"><span class="ic" style="background:#8f6cff">${ICON.person('#fff', 13)}</span>${n}</div></div>`;
+const xpill = (r, v) => `<div class="pill card xs">${ico(r, 18, 11)}${v}</div>`;
+// late: the top as it is in Unity 0.4.0 on level 35, with the rows of chapters 2-4 (Hud.cs, rows 3 and 4)
+function topBar(lv = 11, air = '30%', crew = 11, late = false) {
+  let h = '<div class="shade"></div>' + STATUS + arkAir(lv, air);
   h += `<div class="res">${pill('carbon', '6.2k')}${pill('water', '4.1k')}${pill('stone', '2.3k')}${pill('food', '4.6k')}</div>`;
-  h += `<div class="crew"><div class="pill card s"><span class="ic" style="background:#8f6cff">${ICON.person('#fff', 13)}</span>11</div></div>`;
+  h += crewChip(crew);
   h += `<div class="res2">${spill('quartz', '1.4k')}${spill('iron', '860')}${spill('silicon', '2.4k')}${spill('power', '<span class="ok">+14</span>', '<span class="batt"><i style="width:72%"></i></span>', 'wide')}</div>`;
+  if (late) h += `<div class="res3">${[['steel', '3.1k'], ['clay', '840'], ['bricks', '1.2k'], ['copper', '410'], ['cables', '620'], ['seedlings', '95']].map(([r, v]) => xpill(r, v)).join('')}</div>
+    <div class="res4">${[['saplings', '120'], ['wool', '760'], ['glass', '1.1k']].map(([r, v]) => xpill(r, v)).join('')}<div style="flex:1 1 0"></div><div style="flex:1 1 0"></div><div style="flex:1 1 0"></div></div>`;
   return h;
 }
 function dock(glow = '') {
@@ -394,12 +427,84 @@ const SCREENS = {
      <div class="btn" style="margin-top:12px">Collect</div></div>` }),
 };
 
+// ---------- the layout of the other games (a proposal, Patso, 04.12.2026; compared in mockup/layout.html) ----------
+// The top: the Ark, the air and one row: three stocks that the current goal needs, the power and "All".
+// On the left what is running (the drone, research, an upgrade, the robot); the goal on one line with "Go" over the bar;
+// Map at the right end of the bar; a green arrow over what can be upgraded now; a building opens on half the screen.
+const GRID = S('<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>', '#3b2618', 2.3, 17);
+function topBarP(res = [['carbon', '6.2k'], ['water', '4.1k'], ['stone', '2.3k']], lv = 11, air = '30%', crew = 11) {
+  return '<div class="shade"></div>' + STATUS + arkAir(lv, air) + crewChip(crew) +
+    `<div class="resP">${res.map(([r, v]) => `<div class="pill card">${ico(r, 20, 12)}${v}</div>`).join('')}<div class="pill card wide">${ico('power', 20, 12)}<span class="ok">+14</span><span class="batt"><i style="width:72%"></i></span></div><div class="all card">${GRID}</div></div>`;
+}
+const runCol = () => `<div class="run">${[
+  ['c idle', '#fff', `<img src="${thumb('drone')}" alt="">`, 'free'],
+  ['c', '#4aa8ff', ICON.flask(20), '38m'],
+  ['c', '#ff8b3d', ICON.up('#fff', 18), '21:40'],
+  ['c', '#c98b55', `<img src="${thumb('rover')}" alt="">`, 'back'],
+].map(([cls, bg, inner, t]) => `<div class="it"><div class="${cls}" style="background:${bg}">${inner}</div><span class="t">${t}</span></div>`).join('')}</div>`;
+function dockP(glow = '') {
+  return `<div class="dock card">
+    <div class="db"><div class="c" style="background:#8f6cff">${ICON.people()}</div><div class="l">Colonists</div><span class="dot">!</span></div>
+    <div class="db"><div class="c" style="background:#4aa8ff">${ICON.flask()}</div><div class="l">Research</div></div>
+    <div class="build ${glow}"><div class="c">${ICON.hammer()}</div><div class="l">Build</div></div>
+    <div class="db"><div class="c" style="background:#22c19b">${ICON.echo()}</div><div class="l">Goals</div><span class="dot">4</span></div>
+    <div class="db"><div class="c" style="background:#c98b55">${ICON.map}</div><div class="l">Map</div></div>
+  </div><div class="home"></div>`;
+}
+const goalStrip = (text, sub, n = '', go = true) => `<div class="goal card"><div class="who"><img src="${thumb('echo')}" alt=""></div><div class="tx">${text}<small>${sub}</small></div>${n ? `<span class="n">${n}</span>` : ''}${go ? '<div class="btn sm teal">Go</div>' : ''}</div>`;
+const upTag = a => tag(a, 'up', ICON.up('#fff', 15));
+const STOCK = [
+  ['RAW', [['carbon', '6.2k', '9.8k', 63, 210, 95, 1], ['water', '4.1k', '9.8k', 42, 160, 120, 1], ['stone', '2.3k', '9.8k', 23, 96, 10, 1], ['food', '4.6k', '9.8k', 47, 60, 44], ['quartz', '1.4k', '9.8k', 14, 18, 9], ['iron', '860', '9.8k', 9, 9, 0]]],
+  ['MADE', [['silicon', '2.4k', '9.8k', 24, 6, 0]]],
+];
+Object.assign(SCREENS, {
+  // now, on level 35: the same screen with the rows of chapters 2-4 at the top, as in Unity 0.4.0
+  now35: A => ({ bg: 'main', hud: topBar(35, '38%', 36, true) + dock('glow'), layer:
+    tag(A.drill, 'collect', `${ico('carbon', 20, 12)}+320`) + tag(A.home, 'ready', 'Ready') +
+    bubble('The weather station blueprint is ready. Open <b>Build</b> and I will show you its spot.') }),
+
+  'p-main': A => ({ bg: 'main', hud: topBarP() + runCol() + dockP('glow'), layer:
+    tag(A.drill, 'collect', `${ico('carbon', 20, 12)}+320`) +
+    tag(A.warehouse, 'timer', `<span>${ICON.up('#ff7a2a', 11).replace('<svg', '<svg style="display:inline;vertical-align:-1px"')} Lv 12 · 21:40</span><div class="bar"><i style="width:42%"></i></div>`) +
+    tag(A.home, 'ready', 'Ready') + upTag(A.kitchen) + upTag(A.pump) +
+    goalStrip('Build the smelter', 'Goal 1 of 4 for the Ark on level 12', '0/1') }),
+
+  // the building on half the screen: the camera puts it in the top half, the sheet can be pulled up for the miners
+  'p-building': A => ({ bg: 'mine', bgStyle: 'transform-origin:195px 163px;transform:translate(0,52px) scale(1.3)', hud: topBarP(), layer: sheet(452,
+    `<div class="pic"><img src="${thumb('mine')}" alt=""></div><div class="tt"><h1>Mine <span class="lv">Lv 10</span></h1><p>Stone, quartz and iron ore from the canyon wall.</p></div>`,
+    `<div class="box"><div class="prod">
+       ${ico('stone', 24, 14)}<span class="n">Stone</span><span class="v">48 → <b>56</b> <small>/min</small></span>
+       ${ico('quartz', 24, 14)}<span class="n">Quartz</span><span class="v">8.8 → <b>9.3</b> <small>/min</small></span>
+       ${ico('iron', 24, 14)}<span class="n">Iron ore</span><span class="v">4.4 → <b>5.1</b> <small>/min</small></span></div></div>
+     <div class="hint">${ICON.lockd}<span><b>Level 15:</b> copper ore and a fourth miner. Needs the Ark on level 14.</span></div>
+     <div class="pull">▲ PULL UP FOR THE MINERS · 3/3</div>`,
+    `<div class="row" style="margin-bottom:8px"><div class="grow"><div style="white-space:nowrap">${cost('carbon', '1.3k')}${cost('water', '250')}${cost('stone', '360')}${time('23 min')}</div></div></div>
+     <div class="btn">${ICON.up()} Upgrade to 11</div>`) }),
+
+  // "All": every stock, how much comes in and goes out a minute; ECHO puts on top what the goal needs
+  'p-all': A => ({ bg: 'main', hud: topBarP() + dockP(), layer: '<div class="dim"></div>' + sheet(150,
+    hicon('#fff', GRID) + `<div class="tt"><h1>Stock</h1><p>Everything in the store. On top ECHO puts what the next goal needs.</p></div>`,
+    STOCK.map(([sec, rows]) => `<div class="sec"><span>${sec}</span><span>A MINUTE</span></div>` + rows.map(([r, v, cap, pc, plus, minus, top]) =>
+      `<div class="box" style="padding:6px 10px;position:relative">${top ? '<span class="echo-tag" style="left:46px;right:auto">ON TOP</span>' : ''}<div class="row">${ico(r, 30, 17)}<div class="grow"><div class="nm">${RES[r][2]}</div><div class="bar t" style="margin-top:4px"><i style="width:${pc}%"></i></div></div>
+       <div style="text-align:right;min-width:88px"><div class="nm">${v}<small style="color:var(--muted);font-size:11px"> / ${cap}</small></div><div class="info"><span class="ok">+${plus}</span>${minus ? ` · −${minus}` : ''}</div></div></div></div>`).join('')).join('')) }),
+
+  // "Go" on the goal: the camera flies to the plot, the goal line says why there
+  'p-go': A => ({ bg: 'build', hud: topBarP() + runCol() + dockP(), layer:
+    `<svg class="plot" style="left:${A.empty[0]}px;top:${A.empty[1]}px" width="240" height="150" viewBox="-120 -75 240 150"><path d="M0-63 107 0 0 63-107 0z" fill="rgba(34,193,155,.28)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M0-63 107 0 0 63-107 0z" fill="none" stroke="#22c19b" stroke-width="2.5" stroke-dasharray="9 7" stroke-linejoin="round"/></svg>` +
+    `<img src="${thumb('smelter')}" alt="" style="position:absolute;left:${A.empty[0] - 66}px;top:${A.empty[1] - 104}px;width:132px;height:132px;opacity:.6">` +
+    `<div class="tag" style="left:${A.empty[0]}px;top:${A.empty[1] - 100}px"><div class="b" style="padding:0 10px 0 4px;margin-bottom:6px">${ico('carbon', 20, 12)}700&nbsp; ${ico('water', 20, 12)}140&nbsp; ${ico('stone', 20, 12)}200</div><div class="b go">Build here</div><div class="stem"></div></div>` +
+    `<div style="position:absolute;left:${A.empty[0] + 38}px;top:${A.empty[1] - 132}px;transform:rotate(-12deg)">${ICON.hand}</div>` +
+    goalStrip('Build the smelter here', 'By the panels: it needs power, its smoke stays away', '0/1', false) }),
+});
+
 (async () => {
   const state = (location.hash || '#main').slice(1);
   const anchors = await (await fetch('ui/anchors.json')).json();
-  const BG = { main: 'main', build: 'mine', place: 'build', building: 'mine', ark: 'ark', research: 'ark', colonists: 'ark', dossier: 'ark', wake: 'ark', goals: 'ark', away: 'main' };
+  const BG = { main: 'main', build: 'mine', place: 'build', building: 'mine', ark: 'ark', research: 'ark', colonists: 'ark', dossier: 'ark', wake: 'ark', goals: 'ark', away: 'main',
+    now35: 'main', 'p-main': 'main', 'p-building': 'mine', 'p-all': 'main', 'p-go': 'build' };
   document.getElementById('bg').src = `ui/bg-${BG[state]}.jpg`;
   const A = anchors[BG[state]], scr = SCREENS[state](A);
+  if (scr.bgStyle) document.getElementById('bg').style.cssText = scr.bgStyle;
   document.getElementById('hud').innerHTML = scr.hud;
   document.getElementById('layer').innerHTML = scr.layer;
   await Promise.all([...document.images].map(i => i.decode().catch(() => 0)));

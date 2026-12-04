@@ -4,3 +4,5 @@ __pycache__/
 game/src/assets/models/
 game/dist/
 shots/
+# how Claude Code starts the mockup server on one computer (node mockup/serve.mjs); local, not for the repo
+/.claude/launch.json
