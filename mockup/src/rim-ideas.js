@@ -152,12 +152,12 @@ export async function setup({ scene, renderer, camera, aim, gltf, blocks, W, H }
 
   // ---------- the camera and the tags ----------
   const h = location.hash;
-  const [cx, cz] = P(0, -26), [rx, rz] = P(62, -46), [lx, lz] = P(-62, -40), [tx, tz] = P(0, plateauT - 30), [fx, fz] = P(0, -80);
+  const [cx, cz] = P(0, -26), [rx, rz] = P(62, -46), [lx, lz] = P(-62, -40), [tx, tz] = P(0, plateauT + 40), [fx, fz] = P(0, -92);   // the ground ends a little past the plateau
   if (h.includes('rim-near')) aim(68, 0, 0);
   else if (h.includes('rim-right')) aim(124, rx, rz);
   else if (h.includes('rim-left')) aim(124, lx, lz);
-  else if (h.includes('rim-top')) aim(200, tx, tz);
-  else if (h.includes('rim-all')) aim(300, fx, fz);
+  else if (h.includes('rim-top')) aim(190, tx, tz);
+  else if (h.includes('rim-all')) aim(268, fx, fz);
   else aim(242, cx, cz);
   if (!h.includes('rim-near')) { const hud = document.getElementById('hud'); if (hud) hud.style.display = 'none'; }
   renderer.render(scene, camera);
