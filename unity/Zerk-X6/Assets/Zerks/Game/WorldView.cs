@@ -42,8 +42,9 @@ namespace Zerks.Game
         public readonly Dictionary<string, BuildingView> PatchViews = new Dictionary<string, BuildingView>();
         readonly Dictionary<string, Material> patchGlow = new Dictionary<string, Material>();
         readonly Dictionary<string, GameObject> roadOf = new Dictionary<string, GameObject>();
-        readonly HashSet<string> pavedShown = new HashSet<string>();
-        Material pavedMat;
+        readonly Dictionary<string, (GameObject sheet, string look)> pavers = new Dictionary<string, (GameObject, string)>();
+        readonly Dictionary<string, Material> pavedMats = new Dictionary<string, Material>();
+        int pavedSeen = -1;
         readonly List<GameObject> rocks = new List<GameObject>();
         float stormK, blueK = -1;
         int limitsZone = -1;
@@ -560,69 +561,138 @@ namespace Zerks.Game
         /// exactly one block (16 m) and a centimetre over the street. The streets are 16.2 m, so that no seam shows between
         /// them; when the pavers were the street's own material, a paved block and its neighbour overlapped by 0.2 m at the
         /// same height and the two fought at the corners while the camera moved or zoomed (Patso, 28.11.2026, 0.4.0 on the
-        /// iPhone). Two paved blocks now meet edge to edge, with the grey street under the seam.
+        /// iPhone). Two paved blocks now meet edge to edge.
+        /// Each sheet is drawn for its own place (Patso, 05.12.2026, 0.4.1 on the iPhone: "не се ли разминават тези павета
+        /// пак"): the four blocks under the Ark are one square, so their band runs only along the outer edge of the square
+        /// and the middle is plain herringbone, where each block used to draw a ring of its own round its middle; and a
+        /// crossing gets its circle of brick pavers only when all four blocks round it are paved, where a paved block next
+        /// to an unpaved one used to show a quarter of the circle.
         /// </summary>
         void SyncStreets(GameState s)
         {
+            if (s.Paved.Count == pavedSeen) return;
+            pavedSeen = s.Paved.Count;
+            // the blocks that carry pavers, by their cell on the grid of 16 m; the clay pit keeps the frame round its hole,
+            // as before (a whole sheet would cover the pit)
+            var on = new HashSet<Vector2Int>();
+            foreach (var key in s.Paved)
+                if (roadOf.TryGetValue(key, out var road) && !Content.Buildings.Any(d => d.Dug && $"{d.D},{d.S}" == key))
+                    on.Add(Cell(road.transform.parent.localPosition));
+            var arkCells = new HashSet<Vector2Int>(ArkBlocks.Select(b => Cell(Look.Plot(b.d, b.s))));
             foreach (var key in s.Paved)
             {
-                if (pavedShown.Contains(key) || !roadOf.TryGetValue(key, out var road)) continue;
-                pavedShown.Add(key);
-                // the clay pit keeps the frame round its hole, as before: a whole sheet would cover the pit
-                if (Content.Buildings.Any(d => d.Dug && $"{d.D},{d.S}" == key)) continue;
-                var sheet = Look.Prim(PrimitiveType.Quad, road.transform.parent, new Vector3(0, 0.05f, 0), new Vector3(16f, 16f, 1f), PavedMaterial());
+                if (!roadOf.TryGetValue(key, out var road)) continue;
+                var at = road.transform.parent.localPosition;
+                var cell = Cell(at);
+                if (!on.Contains(cell)) continue;
+                // the kerb the band runs along, in metres from the middle of the block: round the plot, or for the
+                // blocks of the Ark only on the outer sides of its square (13.8 m from the Ark, 5.8 m from the block)
+                float x0 = -PlotKerb, x1 = PlotKerb, z0 = -PlotKerb, z1 = PlotKerb;
+                if (arkCells.Contains(cell))
+                {
+                    const float Far = 100f, k = ArkHalf - Content.Pitch / 2;
+                    if (at.x > Look.ArkAt.x) { x0 = -Far; x1 = k; } else { x0 = -k; x1 = Far; }
+                    if (at.z > Look.ArkAt.z) { z0 = -Far; z1 = k; } else { z0 = -k; z1 = Far; }
+                }
+                // a circle at each corner where the four blocks round the crossing are paved; none under the Ark
+                int corners = 0;
+                for (int c = 0; c < 4; c++)
+                {
+                    int sx = (c & 1) == 0 ? -1 : 1, sz = (c & 2) == 0 ? -1 : 1;
+                    var corner = new Vector3(at.x + sx * Content.Pitch / 2, 0, at.z + sz * Content.Pitch / 2);
+                    if ((corner - Look.ArkAt).sqrMagnitude < 1f) continue;
+                    if (on.Contains(cell) && on.Contains(cell + new Vector2Int(sx, 0)) && on.Contains(cell + new Vector2Int(0, sz))
+                        && on.Contains(cell + new Vector2Int(sx, sz))) corners |= 1 << c;
+                }
+                var look = $"{x0},{x1},{z0},{z1},{corners}";
+                if (pavers.TryGetValue(key, out var had))
+                {
+                    if (had.look == look) continue;
+                    had.sheet.GetComponent<Renderer>().sharedMaterial = PavedMaterial(look, x0, x1, z0, z1, corners);
+                    pavers[key] = (had.sheet, look);
+                    continue;
+                }
+                var sheet = Look.Prim(PrimitiveType.Quad, road.transform.parent, new Vector3(0, 0.05f, 0), new Vector3(16f, 16f, 1f), PavedMaterial(look, x0, x1, z0, z1, corners));
                 sheet.name = "pavers";
                 sheet.transform.localRotation = Quaternion.Euler(90, 0, 0);
                 sheet.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                pavers[key] = (sheet, look);
             }
         }
 
+        /// <summary>The kerb round a plot (the edge is 12.6 m across).</summary>
+        const float PlotKerb = 6.3f;
+
+        static Vector2Int Cell(Vector3 at) => new Vector2Int(Mathf.RoundToInt(at.x / Content.Pitch), Mathf.RoundToInt(at.z / Content.Pitch));
+
         /// <summary>
         /// One texture for a whole block of 16 m, as on the approved map (mockup/src/map.js, pavedMat; Joro, 27.11.2026: "паветата
-        /// да"): herringbone pavers in two warm greys over dark joints, a band of darker pavers along the kerb, and at the
-        /// crossings a ring of dark pavers round a circle of brick pavers from our kiln.
+        /// да"): herringbone pavers in two warm greys over dark joints, a band of darker pavers along the kerb (x0..x1, z0..z1,
+        /// in metres from the middle of the block; u runs along x and v along z), and at the crossings whose bit is set in
+        /// <paramref name="corners"/> (1 = +x, 2 = +z) a ring of dark pavers round a circle of brick pavers from our kiln.
+        /// The herringbone repeats every 16 m and each paver's tone comes from its place on that repeat, so a paver cut by
+        /// the edge of the block has the same tone on both sheets.
         /// </summary>
-        Material PavedMaterial()
+        Material PavedMaterial(string look, float x0, float x1, float z0, float z1, int corners)
         {
-            if (pavedMat != null) return pavedMat;
+            if (pavedMats.TryGetValue(look, out var have)) return have;
             const int S = 512; const float PX = S / 16f;
             var px = new Color32[S * S];
             var joint = new Color32(0x7f, 0x78, 0x6d, 255);
             for (int i = 0; i < px.Length; i++) px[i] = joint;
-            long seed = 9;
-            float Lcg() { seed = seed * 16807 % 2147483647; return seed / 2147483647f; }
-            Color32 Tone(int r, int g, int b, int v) { var t = Mathf.RoundToInt((Lcg() - 0.5f) * v); return new Color32((byte)Mathf.Clamp(r + t, 0, 255), (byte)Mathf.Clamp(g + t, 0, 255), (byte)Mathf.Clamp(b + t, 0, 255), 255); }
-            Color32 Col(float x, float y)
+            static float Hash(int x, int y, int k)
+            {
+                unchecked
+                {
+                    uint h = (uint)x * 374761393u + (uint)y * 668265263u + (uint)k * 2246822519u;
+                    h = (h ^ (h >> 13)) * 1274126177u;
+                    return ((h ^ (h >> 16)) & 0xffffff) / 16777216f;
+                }
+            }
+            static Color32 Tone(int r, int g, int b, int v, float h)
+            {
+                var t = Mathf.RoundToInt((h - 0.5f) * v);
+                return new Color32((byte)Mathf.Clamp(r + t, 0, 255), (byte)Mathf.Clamp(g + t, 0, 255), (byte)Mathf.Clamp(b + t, 0, 255), 255);
+            }
+            Color32 Col(float x, float y, int hx, int hy, int kind)
             {
                 float mx = (x - S / 2f) / PX, my = (y - S / 2f) / PX;
-                var rc = Mathf.Sqrt((Mathf.Abs(mx) - 8) * (Mathf.Abs(mx) - 8) + (Mathf.Abs(my) - 8) * (Mathf.Abs(my) - 8));
-                if (rc < 1.0f) return Tone(178, 96, 70, 16);
-                if (rc < 1.55f) return Tone(96, 89, 80, 10);
-                var cheb = Mathf.Max(Mathf.Abs(mx), Mathf.Abs(my));
-                if (cheb > 6.15f && cheb < 6.75f) return Tone(104, 97, 88, 10);
-                return Lcg() < 0.5f ? Tone(205, 197, 183, 10) : Tone(184, 176, 162, 10);
+                float h = Hash(hx, hy, kind), h2 = Hash(hx, hy, kind + 7);
+                int c = (mx > 0 ? 1 : 0) | (my > 0 ? 2 : 0);
+                if ((corners & (1 << c)) != 0)
+                {
+                    var rc = Mathf.Sqrt((Mathf.Abs(mx) - 8) * (Mathf.Abs(mx) - 8) + (Mathf.Abs(my) - 8) * (Mathf.Abs(my) - 8));
+                    if (rc < 1.0f) return Tone(178, 96, 70, 16, h);
+                    if (rc < 1.55f) return Tone(96, 89, 80, 10, h);
+                }
+                // how far outside the kerb (negative: inside); the band lies from 0.15 m inside it to 0.45 m outside
+                var out_ = Mathf.Max(Mathf.Max(mx - x1, x0 - mx), Mathf.Max(my - z1, z0 - my));
+                if (out_ > -0.15f && out_ < 0.45f) return Tone(104, 97, 88, 10, h);
+                return h2 < 0.5f ? Tone(205, 197, 183, 10, h) : Tone(184, 176, 162, 10, h);
             }
             const int wd = 8, gap = 1;
-            void Fill(int x0, int y0, int w, int h, Color32 c)
+            void Fill(int x0_, int y0_, int w, int hgt, Color32 col)
             {
-                for (int y = Mathf.Max(0, y0 + gap); y < Mathf.Min(S, y0 + h - gap); y++)
-                    for (int x = Mathf.Max(0, x0 + gap); x < Mathf.Min(S, x0 + w - gap); x++) px[y * S + x] = c;
+                for (int y = Mathf.Max(0, y0_ + gap); y < Mathf.Min(S, y0_ + hgt - gap); y++)
+                    for (int x = Mathf.Max(0, x0_ + gap); x < Mathf.Min(S, x0_ + w - gap); x++) px[y * S + x] = col;
             }
+            int Wrap(int v) => ((v % S) + S) % S;
             for (int i = -80; i <= 80; i++)
                 for (int j = -40; j <= 40; j++)
                 {
                     int bx = (i + 2 * j) * wd, by = (i - 2 * j) * wd;
                     if (bx < -24 || bx > S + 8 || by < -24 || by > S + 8) continue;
-                    Fill(bx, by, 2 * wd, wd, Col(bx + wd, by + wd / 2f));
-                    Fill(bx, by + wd, wd, 2 * wd, Col(bx + wd / 2f, by + wd * 2));
+                    Fill(bx, by, 2 * wd, wd, Col(bx + wd, by + wd / 2f, Wrap(bx), Wrap(by), 0));
+                    Fill(bx, by + wd, wd, 2 * wd, Col(bx + wd / 2f, by + wd * 2, Wrap(bx), Wrap(by), 1));
                 }
-            var tex = new Texture2D(S, S, TextureFormat.RGBA32, true) { name = "pavers", wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, true) { name = "pavers " + look, wrapMode = TextureWrapMode.Clamp, anisoLevel = 4 };
             tex.SetPixels32(px);
             tex.Apply(true, true);
-            pavedMat = new Material(Look.Lit(Color.white, 0.1f)) { name = "paved" };
-            pavedMat.SetTexture("_BaseMap", tex);
-            pavedMat.SetColor("_BaseColor", Color.white);
-            return pavedMat;
+            var mat = new Material(Look.Lit(Color.white, 0.1f)) { name = "paved " + look };
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", Color.white);
+            pavedMats[look] = mat;
+            return mat;
         }
 
         /// <summary>The stones a storm threw up lie by the square round the Ark until they are tapped (levels.md, rule 13).</summary>
